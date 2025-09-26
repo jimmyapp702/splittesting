@@ -1,0 +1,417 @@
+import React, { useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Beaker,
+  LineChart,
+  SplitSquareHorizontal,
+  Gauge,
+  Layers,
+  Rocket,
+  ClipboardCheck,
+  BarChart3,
+  Zap,
+  CircleCheck,
+  ArrowRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+/**
+ * Split Testing Service – Turn Data into More Sales
+ * Theme: glassy/modern, green→blue gradient headlines, subtle mesh bg
+ * Notes: Production-ready Tailwind + shadcn/ui, clean spacing & typography
+ * Fix: Ensure no adjacent JSX siblings without a wrapper; all tags closed.
+ * Tests: Keep previous smoke tests and add a few more DOM checks.
+ */
+
+// === Visual Utilities ===
+const MeshBG: React.FC = () => (
+  <div
+    className="pointer-events-none absolute inset-0 -z-10"
+    style={{
+      background:
+        "radial-gradient(60% 40% at 20% 10%, hsla(162,85%,60%,0.25), transparent)," +
+        "radial-gradient(40% 60% at 80% 20%, hsla(210,90%,60%,0.18), transparent)," +
+        "radial-gradient(30% 50% at 50% 80%, hsla(200,95%,55%,0.12), transparent)",
+    }}
+  />
+);
+
+const Grad: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-500 bg-clip-text text-transparent">{children}</span>
+);
+
+const Kicker: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="text-sm tracking-wider uppercase text-emerald-400/90">{children}</span>
+);
+
+const Section: React.FC<{
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ id, className, children }) => (
+  <section id={id} data-testid={id ? `section-${id}` : undefined} className={`relative py-16 md:py-24 ${className ?? ""}`}>
+    {children}
+  </section>
+);
+
+const Container: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="mx-auto w-full max-w-6xl px-4 md:px-6">{children}</div>
+);
+
+const Pill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/90 shadow-sm backdrop-blur-md">{children}</span>
+);
+
+// === Tiny runtime smoke tests ===
+function runSmokeTests(): { name: string; pass: boolean; info?: string }[] {
+  const results: { name: string; pass: boolean; info?: string }[] = [];
+  try {
+    // Existing test case: section IDs exist
+    const ids = ["hero", "why", "done-for-you", "case-study", "fit", "cta"];
+    const allExist = ids.every((id) => !!document.getElementById(id));
+    results.push({ name: "All key sections render", pass: allExist, info: ids.join(", ") });
+  } catch (e) {
+    results.push({ name: "Section existence check", pass: false, info: String(e) });
+  }
+
+  try {
+    // Existing test case: two or more buttons anywhere
+    const primaryCtas = Array.from(document.querySelectorAll("button"))
+      .map((b) => (b as HTMLButtonElement).textContent?.trim())
+      .filter(Boolean);
+    results.push({ name: "Buttons present", pass: (primaryCtas?.length ?? 0) >= 2, info: primaryCtas?.join(" | ") });
+  } catch (e) {
+    results.push({ name: "Button presence check", pass: false, info: String(e) });
+  }
+
+  // === Additional tests (non-breaking) ===
+  try {
+    const gradientTexts = document.querySelectorAll(".bg-clip-text.text-transparent").length;
+    results.push({ name: "Gradient headlines present", pass: gradientTexts >= 2, info: `count=${gradientTexts}` });
+  } catch (e) {
+    results.push({ name: "Gradient check", pass: false, info: String(e) });
+  }
+
+  try {
+    const whyCards = document.querySelectorAll('#why [data-role="why-card"]').length;
+    results.push({ name: "Why-cards count", pass: whyCards >= 6, info: `count=${whyCards}` });
+  } catch (e) {
+    results.push({ name: "Why-cards check", pass: false, info: String(e) });
+  }
+
+  try {
+    const d4y = document.querySelectorAll('#done-for-you [data-role="d4y-item"]').length;
+    results.push({ name: "Done-for-you items", pass: d4y >= 4, info: `count=${d4y}` });
+  } catch (e) {
+    results.push({ name: "Done-for-you check", pass: false, info: String(e) });
+  }
+
+  try {
+    const fitCards = document.querySelectorAll('#fit [data-role="fit-card"]').length;
+    results.push({ name: "Fit-cards count", pass: fitCards >= 3, info: `count=${fitCards}` });
+  } catch (e) {
+    results.push({ name: "Fit-cards check", pass: false, info: String(e) });
+  }
+
+  try {
+    const provenItems = document.querySelectorAll('#hero [data-role="proven-list"] li').length;
+    results.push({ name: "Proven list items", pass: provenItems === 3, info: `count=${provenItems}` });
+  } catch (e) {
+    results.push({ name: "Proven list check", pass: false, info: String(e) });
+  }
+
+  return results;
+}
+
+export default function SplitTestingServicePage() {
+  const [testSummary, setTestSummary] = React.useState<{ name: string; pass: boolean; info?: string }[] | null>(null);
+
+  useEffect(() => {
+    const res = runSmokeTests();
+    setTestSummary(res);
+    (window as any).__SPLIT_TESTING_PAGE_TESTS__ = res;
+  }, []);
+
+  return (
+    <div className="relative min-h-screen bg-slate-950 text-slate-100">
+      <MeshBG />
+
+      {/* HERO */}
+      <Section id="hero" className="pt-24 pb-20">
+        <Container>
+          <div className="grid items-center gap-10 md:grid-cols-2">
+            {/* Left column */}
+            <div>
+              <Kicker>Split Testing Service</Kicker>
+              <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-5xl">
+                <Grad>Turn Data into More Sales</Grad>
+              </h1>
+              <p className="mt-4 max-w-xl text-slate-300">
+                Proven results, no guesswork. Your ecommerce store is leaking revenue. Instead of guessing where, let data show you exactly what works—consistently.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Pill>
+                  <SplitSquareHorizontal className="h-4 w-4" /> Two high‑impact tests monthly
+                </Pill>
+                <Pill>
+                  <BarChart3 className="h-4 w-4" /> Decisions from real behavior
+                </Pill>
+                <Pill>
+                  <Gauge className="h-4 w-4" /> Measurable lifts in CVR & RPS
+                </Pill>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Button aria-label="Schedule a Call Now" size="lg" className="h-11 rounded-2xl bg-white text-slate-900 hover:bg-slate-200">
+                  Schedule a Call Now
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button aria-label="View Sample Report" size="lg" variant="outline" className="h-11 rounded-2xl border-teal-400/40 bg-white/5 text-slate-100 hover:bg-white/10">
+                  View Sample Report
+                </Button>
+              </div>
+            </div>
+
+            {/* Right column */}
+            <div className="relative">
+              {/* Wrap inner elements to avoid adjacent siblings issues */}
+              <>
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6 }}
+                >
+                  <Card className="rounded-3xl border-white/10 bg-white/5 shadow-xl backdrop-blur-xl">
+                    <CardHeader>
+                      <CardTitle className="text-lg text-slate-100">
+                        <span className="mr-2 align-middle">
+                          <Beaker className="inline h-4 w-4" />
+                        </span>
+                        <span className="align-middle">Proven Results, No Guesswork</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="space-y-4 text-slate-300" data-role="proven-list">
+                        <li className="flex items-start gap-3">
+                          <CircleCheck className="mt-1 h-5 w-5 text-emerald-400" />
+                          <span>
+                            Design, launch, and analyze <strong>two high‑impact split tests</strong> tailored to your store each month.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-3">
+                          <CircleCheck className="mt-1 h-5 w-5 text-emerald-400" />
+                          <span>
+                            Pinpoint winning changes that <strong>increase conversions</strong> and revenue.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-3">
+                          <CircleCheck className="mt-1 h-5 w-5 text-emerald-400" />
+                          <span>
+                            Use <strong>real customer behavior data</strong>—not opinions or guesswork.
+                          </span>
+                        </li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </>
+            </div>
+          </div>
+        </Container>
+      </Section>
+
+      {/* WHY SPLIT TESTING */}
+      <Section id="why">
+        <Container>
+          <div className="mx-auto max-w-3xl text-center">
+            <Kicker>Why Split Testing?</Kicker>
+            <h2 className="mt-2 text-3xl font-semibold md:text-4xl">
+              <Grad>Most stores guess. Winners test.</Grad>
+            </h2>
+            <p className="mt-4 text-slate-300">
+              Most stores make changes based on gut feelings, trends, or competitors. That’s costly. What works for them may not work for you. Our
+              <span className="font-semibold"> Revenue Optimization™</span> methodology identifies what actually moves <em>your</em> needle.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { icon: Layers, title: "Product Page Layouts", desc: "From gallery order to trust blocks—optimize what shoppers see and when." },
+              { icon: ClipboardCheck, title: "Checkout Flow", desc: "Microcopy, steps, and fields tuned to reduce friction and drop‑off." },
+              { icon: Beaker, title: "Pricing & Offers", desc: "Bundles, anchors, and incentives tested for margin‑aware growth." },
+              { icon: Gauge, title: "Speed vs. UX", desc: "Balance Core Web Vitals with conversion best practices across devices." },
+              { icon: Zap, title: "Mobile vs. Desktop", desc: "Tailored hypotheses per device to match context and behavior." },
+              { icon: Rocket, title: "And Much More", desc: "From nav patterns to PDP modules—every test fits your audience." },
+            ].map(({ icon: Icon, title, desc }) => (
+              <Card key={title} data-role="why-card" className="rounded-2xl border-white/10 bg-white/5 backdrop-blur">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-3 text-slate-100">
+                    <Icon className="h-5 w-5 text-teal-300" />
+                    {title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-slate-300">{desc}</CardContent>
+              </Card>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* DONE FOR YOU */}
+      <Section id="done-for-you" className="pt-4">
+        <Container>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-1">
+              <Kicker>Done‑For‑You Optimization</Kicker>
+              <h2 className="mt-2 text-3xl font-semibold md:text-4xl">
+                <Grad>We handle everything.</Grad>
+              </h2>
+              <p className="mt-4 text-slate-300">You don’t lift a finger—just watch conversion rate and revenue grow.</p>
+            </div>
+            <div className="lg:col-span-2 grid gap-6 sm:grid-cols-2">
+              {[
+                { t: "Strategy & Hypothesis", d: "Pinpoint high‑impact ideas from data. No trends, just evidence." },
+                { t: "Build, Launch & QA", d: "We develop, implement, and monitor each test end‑to‑end." },
+                { t: "In‑Depth Analysis", d: "Clear reporting, stats validity, and what to ship permanently." },
+                { t: "Iterate & Scale", d: "Roll forward winners; stack compounding gains over time." },
+              ].map((item) => (
+                <Card key={item.t} data-role="d4y-item" className="rounded-2xl border-white/10 bg-white/5">
+                  <CardHeader>
+                    <CardTitle className="text-slate-100">{item.t}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-slate-300">{item.d}</CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </Section>
+
+      {/* CASE STUDY */}
+      <Section id="case-study">
+        <Container>
+          <div className="mx-auto max-w-4xl">
+            <Kicker>Case Study</Kicker>
+            <h2 className="mt-2 text-3xl font-semibold md:text-4xl">
+              <Grad>“25% increase in revenue per session!”</Grad>
+            </h2>
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
+              <Card className="rounded-2xl border-white/10 bg-white/5">
+                <CardContent className="pt-6 text-slate-300">
+                  <p className="mb-3">
+                    We thought we had a cart so simple that even Homer Simpson wouldn’t be confused by it. Well, we were wrong.
+                  </p>
+                  <p className="mb-3">
+                    User testing showed real shoppers struggled with our beloved cart. Based on the evidence, we hypothesized what was confusing and split tested the original vs. a redesigned cart.
+                  </p>
+                  <p>Here’s what happened…</p>
+                </CardContent>
+              </Card>
+              <Card className="rounded-2xl border-white/10 bg-white/5">
+                <CardHeader>
+                  <CardTitle className="text-slate-100">Test Snapshot</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3 text-slate-300">
+                    <li className="flex justify-between">
+                      <span>Variant B vs Control</span>
+                      <span className="font-semibold text-emerald-300">+25% RPS</span>
+                    </li>
+                    <li className="flex justify-between">
+                      <span>Statistical validity</span>
+                      <span className="font-semibold">&gt;95%</span>
+                    </li>
+                    <li className="flex justify-between">
+                      <span>Primary KPI</span>
+                      <span className="font-semibold">Revenue per Session</span>
+                    </li>
+                    <li className="flex justify-between">
+                      <span>Secondary KPI</span>
+                      <span className="font-semibold">Checkout starts</span>
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </Container>
+      </Section>
+
+      {/* FIT */}
+      <Section id="fit">
+        <Container>
+          <div className="mx-auto max-w-3xl text-center">
+            <Kicker>Is Your Store a Good Fit?</Kicker>
+            <h2 className="mt-2 text-3xl font-semibold md:text-4xl">
+              <Grad>Built for stores with consistent traffic.</Grad>
+            </h2>
+            <p className="mt-4 text-slate-300">
+              If you qualify, we’ll help you increase conversion rates, boost AOV, and grow revenue without more ad spend.
+            </p>
+          </div>
+          <div className="mt-8 grid gap-6 sm:grid-cols-3">
+            {[
+              { t: "Increase CVR", i: CircleCheck },
+              { t: "Boost AOV", i: LineChart },
+              { t: "Grow Without Ads", i: Rocket },
+            ].map(({ t, i: I }) => (
+              <Card key={t} data-role="fit-card" className="rounded-2xl border-white/10 bg-white/5 text-center">
+                <CardContent className="pt-8">
+                  <I className="mx-auto mb-3 h-8 w-8 text-teal-300" />
+                  <div className="text-lg font-semibold text-slate-100">{t}</div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* CTA */}
+      <Section id="cta" className="pb-28">
+        <Container>
+          <Card className="rounded-3xl border-white/10 bg-gradient-to-br from-white/10 to-white/5 p-6 shadow-2xl backdrop-blur-xl md:p-10">
+            <div className="grid items-center gap-8 md:grid-cols-2">
+              <div>
+                <h3 className="text-2xl font-semibold md:text-3xl">
+                  <Grad>Start Optimizing Today</Grad>
+                </h3>
+                <p className="mt-3 text-slate-300">
+                  Schedule a quick call to see if your store qualifies for our Split Testing Service. No hard sell.
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-start gap-3 md:justify-end">
+                <Button aria-label="Schedule a Call Now" size="lg" className="h-11 rounded-2xl bg-white text-slate-900 hover:bg-slate-200">
+                  Schedule a Call Now
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button aria-label="See How It Works" size="lg" variant="outline" className="h-11 rounded-2xl border-teal-400/40 bg-white/5 text-slate-100 hover:bg-white/10">
+                  See How It Works
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </Container>
+      </Section>
+
+      {/* FOOTER MINI */}
+      <footer className="pb-10">
+        <Container>
+          <div className="text-center text-xs text-slate-400">
+            © {new Date().getFullYear()} Build Grow Scale — Split Testing Service
+          </div>
+        </Container>
+      </footer>
+
+      {/* Hidden test summary for quick verification (won’t disturb layout) */}
+      <div aria-hidden className="sr-only">
+        {testSummary?.map((t) => (
+          <div key={t.name} data-test={t.name} data-pass={t.pass ? "true" : "false"}>
+            {t.name}: {t.pass ? "PASS" : "FAIL"} {t.info ? `(${t.info})` : ""}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
